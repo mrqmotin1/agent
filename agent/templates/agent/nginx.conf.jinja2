@@ -1,3 +1,38 @@
+{#- MondayPOS: one host may be both Monitor and Log Server (ops1); log_locations() is shared by both branches -#}
+{% macro log_locations() %}
+	location /kibana/ {
+		auth_basic "Kibana";
+		auth_basic_user_file /home/frappe/agent/nginx/kibana.htpasswd;
+
+		proxy_set_header Upgrade $http_upgrade;
+		proxy_set_header Connection "upgrade";
+		proxy_set_header host $host;
+		proxy_set_header X-Real-IP $remote_addr;
+		proxy_set_header X-Forwarded-For $remote_addr;
+		proxy_set_header X-Forwarded-Proto $scheme;
+		proxy_set_header X-Forwarded-Host $host;
+		proxy_set_header X-Forwarded-Port $server_port;
+
+
+		proxy_pass http://127.0.0.1:5601/;
+	}
+
+	location /elasticsearch/ {
+		auth_basic "Elasticsearch";
+		auth_basic_user_file /home/frappe/agent/nginx/kibana.htpasswd;
+
+		proxy_set_header Upgrade $http_upgrade;
+		proxy_set_header Connection "upgrade";
+		proxy_set_header host $host;
+		proxy_set_header X-Real-IP $remote_addr;
+		proxy_set_header X-Forwarded-For $remote_addr;
+		proxy_set_header X-Forwarded-Proto $scheme;
+		proxy_set_header X-Forwarded-Host $host;
+		proxy_set_header X-Forwarded-Port $server_port;
+
+		proxy_pass http://127.0.0.1:9200/;
+	}
+{% endmacro %}
 ## Set a variable to help us decide if we need to add the
 ## 'Docker-Distribution-Api-Version' header.
 ## The registry always sets this header.
@@ -248,44 +283,17 @@ server {
 		}
 	}
 
+	{% if log %}
+{{ log_locations() }}
+	{% endif %}
+
 	location / {
 		return 307 https://$host/grafana;
 	}
 
 	{% elif log %}
 
-	location /kibana/ {
-		auth_basic "Kibana";
-		auth_basic_user_file /home/frappe/agent/nginx/kibana.htpasswd;
-
-		proxy_set_header Upgrade $http_upgrade;
-		proxy_set_header Connection "upgrade";
-		proxy_set_header host $host;
-		proxy_set_header X-Real-IP $remote_addr;
-		proxy_set_header X-Forwarded-For $remote_addr;
-		proxy_set_header X-Forwarded-Proto $scheme;
-		proxy_set_header X-Forwarded-Host $host;
-		proxy_set_header X-Forwarded-Port $server_port;
-
-
-		proxy_pass http://127.0.0.1:5601/;
-	}
-
-	location /elasticsearch/ {
-		auth_basic "Elasticsearch";
-		auth_basic_user_file /home/frappe/agent/nginx/kibana.htpasswd;
-
-		proxy_set_header Upgrade $http_upgrade;
-		proxy_set_header Connection "upgrade";
-		proxy_set_header host $host;
-		proxy_set_header X-Real-IP $remote_addr;
-		proxy_set_header X-Forwarded-For $remote_addr;
-		proxy_set_header X-Forwarded-Proto $scheme;
-		proxy_set_header X-Forwarded-Host $host;
-		proxy_set_header X-Forwarded-Port $server_port;
-
-		proxy_pass http://127.0.0.1:9200/;
-	}
+{{ log_locations() }}
 
 	location / {
 		return 307 https://$host/kibana;
